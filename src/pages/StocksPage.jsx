@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { ChevronLeft, ChevronRight, Info, Filter } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Info, Filter, ArrowUpDown } from 'lucide-react'
 
 const StocksPage = () => {
   const [stocks, setStocks] = useState([])
   const [page, setPage] = useState(1)
   const [error, setError] = useState(null)
   const [showFilters, setShowFilters] = useState(false)
+  const [sortBy, setSortBy] = useState('stockRate') // Default sort by rating
+  const [sortOrder, setSortOrder] = useState('desc') // Default descending
   const [visibleFields, setVisibleFields] = useState({
     name: true,
     marketCap: true,
@@ -46,6 +48,66 @@ const StocksPage = () => {
   useEffect(() => {
     fetchStocks(page)
   }, [page])
+
+  // Client-side sorting function
+  const sortStocks = (stocksToSort) => {
+    if (!stocksToSort || stocksToSort.length === 0) return stocksToSort
+
+    return [...stocksToSort].sort((a, b) => {
+      let aValue, bValue
+
+      switch (sortBy) {
+        case 'stockRate':
+          aValue = parseFloat(a.stockRate) || 0
+          bValue = parseFloat(b.stockRate) || 0
+          break
+        case 'fScore':
+          aValue = parseFloat(a.fScore) || 0
+          bValue = parseFloat(b.fScore) || 0
+          break
+        case 'currentPrice':
+          aValue = parseFloat(String(a.currentPrice).replace(/,/g, '')) || 0
+          bValue = parseFloat(String(b.currentPrice).replace(/,/g, '')) || 0
+          break
+        case 'targetPrice':
+          aValue = parseFloat(String(a.targetPrice).replace(/,/g, '')) || 0
+          bValue = parseFloat(String(b.targetPrice).replace(/,/g, '')) || 0
+          break
+        case 'marketCapValue':
+          aValue = parseFloat(String(a.marketCapValue).replace(/,/g, '')) || 0
+          bValue = parseFloat(String(b.marketCapValue).replace(/,/g, '')) || 0
+          break
+        case 'name':
+          aValue = a.name || ''
+          bValue = b.name || ''
+          return sortOrder === 'asc' 
+            ? aValue.localeCompare(bValue)
+            : bValue.localeCompare(aValue)
+        case 'recommendation':
+          const order = { 'BUY': 3, 'HOLD': 2, 'SELL': 1 }
+          aValue = order[a.recommendation] || 0
+          bValue = order[b.recommendation] || 0
+          break
+        default:
+          return 0
+      }
+
+      return sortOrder === 'asc' ? aValue - bValue : bValue - aValue
+    })
+  }
+
+  const sortedStocks = sortStocks(stocks)
+
+  const handleSortChange = (newSortBy) => {
+    if (sortBy === newSortBy) {
+      // Toggle sort order if clicking the same column
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
+    } else {
+      // Set new sort field with default descending order
+      setSortBy(newSortBy)
+      setSortOrder('desc')
+    }
+  }
 
   const toggleFieldVisibility = (field) => {
     setVisibleFields((prev) => ({ ...prev, [field]: !prev[field] }))
@@ -96,6 +158,16 @@ const StocksPage = () => {
           <p className="text-gray-600 dark:text-gray-400 text-lg">
             Comprehensive analysis and ratings of top performing stocks
           </p>
+          {/* Current Sort Indicator */}
+          <div className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-blue-100 dark:bg-blue-900/30 rounded-full text-sm">
+            <ArrowUpDown size={14} />
+            <span className="text-gray-700 dark:text-gray-300">
+              Sorted by: <span className="font-semibold text-primaryColor dark:text-blue-400">
+                {columns.find(col => col.key === sortBy)?.label || sortBy}
+              </span>
+              <span className="ml-1">{sortOrder === 'asc' ? '↑' : '↓'}</span>
+            </span>
+          </div>
         </div>
 
         {/* Filter Toggle Button */}
@@ -111,29 +183,70 @@ const StocksPage = () => {
           </button>
         </div>
 
-        {/* Column Visibility Filters */}
+        {/* Filters Panel */}
         {showFilters && (
           <div className="mb-6 p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 animate-slideInFromTop">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
-              Column Visibility
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {columns.map((col) => (
-                <label
-                  key={col.key}
-                  className="flex items-center gap-2 cursor-pointer group"
-                >
-                  <input
-                    type="checkbox"
-                    checked={visibleFields[col.key]}
-                    onChange={() => toggleFieldVisibility(col.key)}
-                    className="form-checkbox h-5 w-5 text-primaryColor rounded focus:ring-2 focus:ring-primaryColor cursor-pointer"
-                  />
-                  <span className="text-gray-700 dark:text-gray-300 group-hover:text-primaryColor dark:group-hover:text-blue-400 transition-colors">
-                    {col.label}
-                  </span>
-                </label>
-              ))}
+            {/* Sort By Section */}
+            <div className="mb-6">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
+                Sort By
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { key: 'stockRate', label: 'Rating' },
+                  { key: 'fScore', label: 'F-Score' },
+                  { key: 'currentPrice', label: 'Current Price' },
+                  { key: 'targetPrice', label: 'Target Price' },
+                  { key: 'marketCapValue', label: 'Market Cap' },
+                  { key: 'recommendation', label: 'Recommendation' },
+                  { key: 'name', label: 'Name' },
+                ].map((option) => (
+                  <button
+                    key={option.key}
+                    onClick={() => handleSortChange(option.key)}
+                    className={`px-4 py-2 rounded-xl font-medium transition-all duration-200 ${
+                      sortBy === option.key
+                        ? 'bg-gradient-to-r from-primaryColor to-purple-600 text-white shadow-lg'
+                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                    }`}
+                  >
+                    {option.label}
+                    {sortBy === option.key && (
+                      <span className="ml-1">
+                        {sortOrder === 'asc' ? '↑' : '↓'}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-3">
+                Click on a sort option to sort. Click again to toggle between ascending and descending order.
+              </p>
+            </div>
+
+            {/* Column Visibility Section */}
+            <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
+                Column Visibility
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {columns.map((col) => (
+                  <label
+                    key={col.key}
+                    className="flex items-center gap-2 cursor-pointer group"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={visibleFields[col.key]}
+                      onChange={() => toggleFieldVisibility(col.key)}
+                      className="form-checkbox h-5 w-5 text-primaryColor rounded focus:ring-2 focus:ring-primaryColor cursor-pointer"
+                    />
+                    <span className="text-gray-700 dark:text-gray-300 group-hover:text-primaryColor dark:group-hover:text-blue-400 transition-colors">
+                      {col.label}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -158,8 +271,8 @@ const StocksPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {stocks.length > 0 ? (
-                  stocks.map((stock, index) => (
+                {sortedStocks.length > 0 ? (
+                  sortedStocks.map((stock, index) => (
                     <tr
                       key={index}
                       className="hover:bg-blue-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors duration-200 group"
