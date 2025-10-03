@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { ChevronLeft, ChevronRight, Info, Filter, ArrowUpDown } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Filter,
+  ArrowUpDown,
+} from 'lucide-react'
 
 const StocksPage = () => {
   const [stocks, setStocks] = useState([])
@@ -80,11 +86,11 @@ const StocksPage = () => {
         case 'name':
           aValue = a.name || ''
           bValue = b.name || ''
-          return sortOrder === 'asc' 
+          return sortOrder === 'asc'
             ? aValue.localeCompare(bValue)
             : bValue.localeCompare(aValue)
         case 'recommendation':
-          const order = { 'BUY': 3, 'HOLD': 2, 'SELL': 1 }
+          const order = { BUY: 3, HOLD: 2, SELL: 1 }
           aValue = order[a.recommendation] || 0
           bValue = order[b.recommendation] || 0
           break
@@ -162,8 +168,9 @@ const StocksPage = () => {
           <div className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-blue-100 dark:bg-blue-900/30 rounded-full text-sm">
             <ArrowUpDown size={14} />
             <span className="text-gray-700 dark:text-gray-300">
-              Sorted by: <span className="font-semibold text-primaryColor dark:text-blue-400">
-                {columns.find(col => col.key === sortBy)?.label || sortBy}
+              Sorted by:{' '}
+              <span className="font-semibold text-primaryColor dark:text-blue-400">
+                {columns.find((col) => col.key === sortBy)?.label || sortBy}
               </span>
               <span className="ml-1">{sortOrder === 'asc' ? '↑' : '↓'}</span>
             </span>
@@ -220,7 +227,8 @@ const StocksPage = () => {
                 ))}
               </div>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-3">
-                Click on a sort option to sort. Click again to toggle between ascending and descending order.
+                Click on a sort option to sort. Click again to toggle between
+                ascending and descending order.
               </p>
             </div>
 
